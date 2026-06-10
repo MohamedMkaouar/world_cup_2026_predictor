@@ -323,10 +323,14 @@ def optimize_prediction(probs_1x2: dict, constraints: list[dict],
                         pts_win: float, pts_draw: float, pts_loss: float) -> dict:
     lam_h, lam_a = fit_poisson(probs_1x2, constraints)
     poisson = score_grid(lam_h, lam_a)
-    grid, source = build_final_grid(poisson, exact)
-    # Anchor outcome marginals to the liquid moneyline; per-score markets only shape
-    # the conditional scoreline distribution within each outcome.
-    grid = anchor_to_moneyline(grid, poisson, probs_1x2)
+    # Polymarket's individual scoreline markets are largely untraded and noisy — a single
+    # mispriced cell (e.g. "Spain 3-2" sitting at 0.23 YES with zero volume) would dominate
+    # its outcome region and produce absurd picks. So we take the scoreline *shape* from the
+    # Poisson model, which is fit to the liquid moneyline + totals + both-teams-to-score
+    # markets, and then anchor its outcome marginals to the de-vigged moneyline. The `exact`
+    # markets are intentionally not trusted cell-by-cell (see build_final_grid).
+    grid = anchor_to_moneyline(poisson, poisson, probs_1x2)
+    source = "poisson-fit (moneyline+totals+BTTS), outcome-anchored"
     outcome_probs = grid_stats(grid)
 
     pts = {"home": pts_win, "draw": pts_draw, "away": pts_loss}
