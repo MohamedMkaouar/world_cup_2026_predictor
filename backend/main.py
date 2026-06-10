@@ -5,15 +5,26 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import model
+import mpp
 import polymarket
 from teams import flag_code
 
 app = FastAPI(title="WC2026 Prono Optimizer")
+
+# Allow the authenticated Mon Petit Prono web app (mpp.football) to POST harvested
+# quotations to /api/mpp/ingest from the browser.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://mpp.football", "http://localhost:8026", "http://127.0.0.1:8026"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -65,9 +76,31 @@ def list_matches(refresh: bool = False):
             "raw_prices": raw,
             "has_exact_score": "exact-score" in companions,
             "has_more_markets": "more-markets" in companions,
+            "mpp_points": mpp.quotes_for(home, away),
         })
     matches.sort(key=lambda m: (m["kickoff"] or "9999", m["id"]))
-    return {"matches": matches, "fetched_at": data["fetched_at"], "source": "polymarket"}
+    mpp_data = mpp.load_quotes()
+    return {
+        "matches": matches,
+        "fetched_at": data["fetched_at"],
+        "source": "polymarket",
+        "mpp": {
+            "loaded": mpp_data is not None,
+            "fetched_at": mpp_data["fetched_at"] if mpp_data else None,
+            "matched": sum(1 for m in matches if m["mpp_points"]),
+        },
+    }
+
+
+class MppIngest(BaseModel):
+    entries: list[dict]
+
+
+@app.post("/api/mpp/ingest")
+def mpp_ingest(payload: MppIngest):
+    if not payload.entries:
+        raise HTTPException(status_code=422, detail="No entries provided")
+    return mpp.save_quotes(payload.entries)
 
 
 @app.post("/api/optimize")
@@ -105,7 +138,14 @@ def optimize(req: OptimizeRequest):
 
 @app.get("/")
 def index():
-    return FileResponse(FRONTEND_DIR / "index.html")
+    html = (FRONTEND_DIR / "index.html").read_text()
+    # Cache-bust CSS/JS by the newest asset mtime so edits always reach the browser.
+    ver = int(max(
+        (FRONTEND_DIR / "app.js").stat().st_mtime,
+        (FRONTEND_DIR / "style.css").stat().st_mtime,
+    ))
+    html = html.replace("__ASSET_VER__", str(ver))
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")

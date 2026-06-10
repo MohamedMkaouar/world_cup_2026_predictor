@@ -43,10 +43,26 @@ python3 -m venv .venv
 
 1. Each match card shows the market-implied 1/N/2 probabilities, flags, kickoff
    time (your local timezone) and traded volume.
-2. Enter the three Mon Petit Prono quotes for the match: points for a
-   **team A win**, a **draw**, and a **team B win** (saved in your browser).
+2. The three Mon Petit Prono quotes (points for a **team A win**, a **draw**, a
+   **team B win**) are **pre-filled automatically** from your MPP account — a
+   purple `MPP …` badge shows the official values. Tweak any field to override
+   (your edits are saved in your browser).
 3. Click **Maximize ⚡** — you get the recommended score, its expected points,
    the top alternative predictions, and a full score-probability heatmap.
+
+## Mon Petit Prono integration
+
+MPP (`mpp.football`) authenticates via Auth0 and has no public API, so quotes are
+harvested from the authenticated web app and cached locally:
+
+- Log into [mpp.football](https://mpp.football) in your browser.
+- The harvested quotations (`{home, draw, away}` points per match, in hundredths)
+  are stored in `backend/mpp_quotes.json` (git-ignored — personal data).
+- `backend/mpp.py` normalizes team names (e.g. *South Korea* → *Korea Republic*,
+  *Bosnia* → *Bosnia-Herzegovina*) and matches them to the Polymarket events,
+  re-orienting home/away so the points line up with each card.
+- `POST /api/mpp/ingest` accepts a refreshed export `{entries:[…]}` to update the
+  cache. Quotations are fixed once MPP sets them, so a periodic refresh is enough.
 
 ## Project layout
 

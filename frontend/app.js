@@ -71,7 +71,17 @@ function matchCard(m, ko) {
   card.id = 'card-' + m.id;
   const time = ko ? ko.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '–';
   const p = m.probs;
-  const pts = savedPoints(m.id);
+  // User-saved edits take priority; otherwise pre-fill from the official MPP quotations.
+  const saved = savedPoints(m.id);
+  const mppPts = m.mpp_points;
+  const pts = {
+    win: saved.win ?? (mppPts ? mppPts.win : ''),
+    draw: saved.draw ?? (mppPts ? mppPts.draw : ''),
+    loss: saved.loss ?? (mppPts ? mppPts.loss : ''),
+  };
+  const mppBadge = mppPts
+    ? `<span class="mpp-badge" title="Official Mon Petit Prono points for this match (win / draw / loss), pre-filled automatically">MPP ${mppPts.win} · ${mppPts.draw} · ${mppPts.loss}</span>`
+    : '';
 
   card.innerHTML = `
     <div class="match-top">
@@ -105,6 +115,7 @@ function matchCard(m, ko) {
       </div>
       <button class="btn btn-primary optimize">Maximize ⚡</button>
     </div>
+    ${mppBadge ? `<div class="mpp-row">${mppBadge}<span class="mpp-hint">points pre-filled from your Mon Petit Prono — edit any to override</span></div>` : ''}
     <div class="result-slot"></div>
   `;
 
