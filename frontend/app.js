@@ -220,7 +220,8 @@ function resultHTML(m, r) {
     </div>
     <div class="result-foot">
       Model: λ ${m.home} ${r.model.lambda_home} · λ ${m.away} ${r.model.lambda_away} ·
-      grid from ${src} · ${r.model.n_constraints} extra market constraints ·
+      grid from ${src} · outcome odds anchored to the liquid moneyline ·
+      ${r.model.n_constraints} extra market constraints ·
       EV = pts(outcome) × [P(outcome) + P(exact score)]
     </div>
   </div>`;

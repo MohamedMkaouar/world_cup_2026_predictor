@@ -282,23 +282,59 @@ def build_final_grid(poisson: list[list[float]],
     return grid, "exact_score_markets+poisson_tail"
 
 
+def region_of(h: int, a: int) -> str:
+    return "home" if h > a else ("draw" if h == a else "away")
+
+
+def anchor_to_moneyline(grid: list[list[float]], poisson: list[list[float]],
+                        probs_1x2: dict) -> list[list[float]]:
+    """Rescale the home-win / draw / away-win regions of the score grid so each region's
+    total probability equals the liquid moneyline (1X2) market, while preserving the
+    relative shape of scorelines within the region.
+
+    Rationale: the moneyline is the liquid, sharp market for *which outcome* occurs, so it
+    must own the outcome marginals. The per-score markets (and the Poisson tail) are only
+    trustworthy for the conditional shape *within* an outcome — for a lopsided game their
+    thin, floor-priced underdog scorelines otherwise sum to a wildly inflated upset
+    probability. If a region somehow carries no grid mass, fall back to the Poisson shape.
+    """
+    grid_sum = {"home": 0.0, "draw": 0.0, "away": 0.0}
+    pois_sum = {"home": 0.0, "draw": 0.0, "away": 0.0}
+    for h in range(GRID):
+        for a in range(GRID):
+            r = region_of(h, a)
+            grid_sum[r] += grid[h][a]
+            pois_sum[r] += poisson[h][a]
+
+    out = [[0.0] * GRID for _ in range(GRID)]
+    for h in range(GRID):
+        for a in range(GRID):
+            r = region_of(h, a)
+            target = probs_1x2[r]
+            if grid_sum[r] > 1e-12:
+                out[h][a] = grid[h][a] * target / grid_sum[r]
+            elif pois_sum[r] > 1e-12:
+                out[h][a] = poisson[h][a] * target / pois_sum[r]
+    return out
+
+
 def optimize_prediction(probs_1x2: dict, constraints: list[dict],
                         exact: tuple[dict[tuple[int, int], float], float] | None,
                         pts_win: float, pts_draw: float, pts_loss: float) -> dict:
     lam_h, lam_a = fit_poisson(probs_1x2, constraints)
     poisson = score_grid(lam_h, lam_a)
     grid, source = build_final_grid(poisson, exact)
+    # Anchor outcome marginals to the liquid moneyline; per-score markets only shape
+    # the conditional scoreline distribution within each outcome.
+    grid = anchor_to_moneyline(grid, poisson, probs_1x2)
     outcome_probs = grid_stats(grid)
 
     pts = {"home": pts_win, "draw": pts_draw, "away": pts_loss}
 
-    def outcome_of(h: int, a: int) -> str:
-        return "home" if h > a else ("draw" if h == a else "away")
-
     candidates = []
     for h in range(CANDIDATES):
         for a in range(CANDIDATES):
-            o = outcome_of(h, a)
+            o = region_of(h, a)
             ev = pts[o] * (outcome_probs[o] + grid[h][a])
             candidates.append({
                 "score": [h, a],
@@ -325,6 +361,7 @@ def optimize_prediction(probs_1x2: dict, constraints: list[dict],
             "lambda_home": round(lam_h, 3),
             "lambda_away": round(lam_a, 3),
             "grid_source": source,
+            "outcome_anchor": "moneyline",
             "n_constraints": len(constraints),
         },
         "points": {"win": pts_win, "draw": pts_draw, "loss": pts_loss},
