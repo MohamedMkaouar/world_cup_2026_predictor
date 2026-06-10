@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WC26 · Prono Optimizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-ball">⚽</span>
+        <div>
+          <h1>WC26 <span class="accent">Prono Optimizer</span></h1>
+          <p class="tagline">Maximize your Mon Petit Prono points · powered by Polymarket markets</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span id="status" class="status"></span>
+        <button id="refresh" class="btn btn-ghost" title="Refresh Polymarket data">⟳ Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="howto">
+      <span class="howto-step"><b>1</b> Enter the Mon Petit Prono points for each outcome</span>
+      <span class="howto-step"><b>2</b> Hit <b>Maximize</b></span>
+      <span class="howto-step"><b>3</b> Play the recommended score — it maximizes <i>expected</i> points, not just the most likely score</span>
+    </div>
+    <div id="matches" class="matches">
+      <div class="loading">Loading World Cup matches from Polymarket…</div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    Probabilities derived from Polymarket moneyline, exact-score, over/under, BTTS and spread markets
+    (de-vigged, Poisson-blended). Not betting advice — prono advice. 🏆
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
