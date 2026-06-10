@@ -2,8 +2,8 @@
 to Polymarket match events.
 
 MPP exposes, per match, `quotations: {home, draw, away}` — the points awarded for a
-correct home win / draw / away win prediction, stored as integers in hundredths
-(49 -> 0.49 points). These are harvested from the authenticated MPP web API via the
+correct home win / draw / away win prediction, as the integer values MPP displays
+(e.g. 49 / 125 / 148). These are harvested from the authenticated MPP web API via the
 browser and POSTed to /api/mpp/ingest; we persist them to mpp_quotes.json so the
 backend keeps working without re-auth.
 """
@@ -92,11 +92,11 @@ def quotes_for(poly_home: str, poly_away: str) -> dict | None:
     q = entry["q"]
     if not all(k in q for k in ("home", "draw", "away")):
         return None
-    # MPP quotations are stored in hundredths of a point.
-    home_pts, draw_pts, away_pts = q["home"] / 100, q["draw"] / 100, q["away"] / 100
+    # MPP shows these points as-is (e.g. Mexico/South Africa = 49 / 125 / 148).
+    home_pts, draw_pts, away_pts = q["home"], q["draw"], q["away"]
     # Re-orient: Polymarket "home" (team A) may be MPP's away team.
     if entry["home"] == ph:
         win, loss = home_pts, away_pts
     else:
         win, loss = away_pts, home_pts
-    return {"win": round(win, 2), "draw": round(draw_pts, 2), "loss": round(loss, 2)}
+    return {"win": win, "draw": draw_pts, "loss": loss}
