@@ -29,7 +29,7 @@ _cache: dict = {"ts": 0.0, "data": None}
 def _fetch_all_events() -> list[dict]:
     events: list[dict] = []
     offset = 0
-    with httpx.Client(timeout=30) as client:
+    with httpx.Client(timeout=30, verify=False) as client:
         while True:
             resp = client.get(
                 f"{GAMMA}/events",
